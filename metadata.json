@@ -1,0 +1,6 @@
+{
+  "name": "VisPay",
+  "description": "Flexible payment BNPL orchestration platform by Visibyl Technologies connecting African merchants, customers, and financing providers with hybrid settlements and self-service APIs.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

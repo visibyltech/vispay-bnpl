@@ -1,0 +1,666 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------------------------------------------------------
+    // Global Hardened Primitives
+    // ---------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'usitakatelvin@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptStr(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isValidCurrency(val) {
+      return val in ['NGN', 'USD', 'GHS', 'KES'];
+    }
+
+    function ownsMerchant(merchantId) {
+      return isValidId(merchantId) &&
+        exists(/databases/$(database)/documents/merchants/$(merchantId)) &&
+        get(/databases/$(database)/documents/merchants/$(merchantId)).data.ownerUid == request.auth.uid;
+    }
+
+    // ---------------------------------------------------------
+    // Validation Blueprints
+    // ---------------------------------------------------------
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['uid', 'email', 'grantedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'grantedAt']) &&
+        isValidId(data.uid) &&
+        isStr(data.email, 5, 160) &&
+        data.grantedAt is timestamp;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'merchantId', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'merchantId', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        isStr(data.email, 5, 160) &&
+        isStr(data.displayName, 1, 120) &&
+        data.role in ['merchant', 'admin'] &&
+        isOptStr(data.merchantId, 128) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMerchant(data) {
+      return data.keys().hasAll([
+        'id', 'merchantCode', 'ownerUid', 'businessName', 'businessEmail', 'category', 'country',
+        'rcNumber', 'websiteUrl', 'settlementBank', 'settlementAccount', 'verificationStatus',
+        'subscriptionTier', 'subscriptionStatus', 'commissionRate', 'settlementMode',
+        'instantPayoutPercent', 'webhookUrl', 'webhookSecretHint', 'environment', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'merchantCode', 'ownerUid', 'businessName', 'businessEmail', 'category', 'country',
+        'rcNumber', 'websiteUrl', 'settlementBank', 'settlementAccount', 'verificationStatus',
+        'subscriptionTier', 'subscriptionStatus', 'commissionRate', 'settlementMode',
+        'instantPayoutPercent', 'webhookUrl', 'webhookSecretHint', 'environment', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      isStr(data.merchantCode, 6, 40) &&
+      data.merchantCode.matches('^[A-Z0-9_\\-]+$') &&
+      isValidId(data.ownerUid) &&
+      isStr(data.businessName, 2, 120) &&
+      isStr(data.businessEmail, 5, 160) &&
+      isStr(data.category, 2, 80) &&
+      isStr(data.country, 2, 60) &&
+      isOptStr(data.rcNumber, 60) &&
+      isOptStr(data.websiteUrl, 240) &&
+      isOptStr(data.settlementBank, 100) &&
+      isOptStr(data.settlementAccount, 30) &&
+      data.verificationStatus in ['pending', 'verified', 'rejected', 'suspended'] &&
+      data.subscriptionTier in ['starter', 'growth', 'enterprise'] &&
+      data.subscriptionStatus in ['trialing', 'active', 'past_due'] &&
+      data.commissionRate is number && data.commissionRate >= 0 && data.commissionRate <= 0.15 &&
+      data.settlementMode in ['hybrid_instant', 'hybrid_t1', 'standard_t2'] &&
+      data.instantPayoutPercent is number && data.instantPayoutPercent >= 0 && data.instantPayoutPercent <= 100 &&
+      isOptStr(data.webhookUrl, 240) &&
+      isOptStr(data.webhookSecretHint, 40) &&
+      data.environment in ['sandbox', 'live'] &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidApiKey(data) {
+      return data.keys().hasAll([
+        'id', 'merchantId', 'ownerUid', 'label', 'environment', 'keyType',
+        'prefix', 'keyHash', 'maskedValue', 'status', 'createdAt', 'lastUsedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'merchantId', 'ownerUid', 'label', 'environment', 'keyType',
+        'prefix', 'keyHash', 'maskedValue', 'status', 'createdAt', 'lastUsedAt'
+      ]) &&
+      isValidId(data.id) &&
+      isValidId(data.merchantId) &&
+      isValidId(data.ownerUid) &&
+      isStr(data.label, 2, 80) &&
+      data.environment in ['sandbox', 'live'] &&
+      data.keyType in ['public', 'secret'] &&
+      isStr(data.prefix, 4, 32) &&
+      isStr(data.keyHash, 32, 128) &&
+      isStr(data.maskedValue, 6, 64) &&
+      data.status in ['active', 'revoked'] &&
+      data.createdAt is timestamp &&
+      isOptStr(data.lastUsedAt, 40);
+    }
+
+    function isValidTransaction(data) {
+      return data.keys().hasAll([
+        'id', 'reference', 'idempotencyKey', 'merchantId', 'merchantOwnerUid', 'merchantName',
+        'customerName', 'customerEmail', 'customerPhone', 'orderId', 'currency', 'grossAmount',
+        'commissionRate', 'commissionAmount', 'providerFee', 'netSettlementAmount', 'providerId',
+        'providerName', 'tenorMonths', 'monthlyInstallment', 'environment', 'status',
+        'fundingConfirmed', 'settlementStatus', 'returnUrl', 'providerReference', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'reference', 'idempotencyKey', 'merchantId', 'merchantOwnerUid', 'merchantName',
+        'customerName', 'customerEmail', 'customerPhone', 'orderId', 'currency', 'grossAmount',
+        'commissionRate', 'commissionAmount', 'providerFee', 'netSettlementAmount', 'providerId',
+        'providerName', 'tenorMonths', 'monthlyInstallment', 'environment', 'status',
+        'fundingConfirmed', 'settlementStatus', 'returnUrl', 'providerReference', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      isStr(data.reference, 4, 64) &&
+      data.reference.matches('^[A-Z0-9_\\-]+$') &&
+      isStr(data.idempotencyKey, 6, 96) &&
+      isValidId(data.merchantId) &&
+      isValidId(data.merchantOwnerUid) &&
+      isStr(data.merchantName, 1, 120) &&
+      isStr(data.customerName, 1, 120) &&
+      isStr(data.customerEmail, 5, 160) &&
+      isOptStr(data.customerPhone, 40) &&
+      isStr(data.orderId, 1, 80) &&
+      isValidCurrency(data.currency) &&
+      data.grossAmount is number && data.grossAmount > 0 && data.grossAmount <= 100000000 &&
+      data.commissionRate is number && data.commissionRate >= 0 && data.commissionRate <= 0.15 &&
+      data.commissionAmount is number && data.commissionAmount >= 0 &&
+      data.providerFee is number && data.providerFee >= 0 &&
+      data.netSettlementAmount is number && data.netSettlementAmount >= 0 &&
+      data.providerId in ['credpal', 'credit_direct', 'vispay_flex'] &&
+      isStr(data.providerName, 2, 60) &&
+      data.tenorMonths is number && data.tenorMonths >= 1 && data.tenorMonths <= 24 &&
+      data.monthlyInstallment is number && data.monthlyInstallment >= 0 &&
+      data.environment in ['sandbox', 'live'] &&
+      data.status in ['initiated', 'application_submitted', 'approved', 'funded', 'declined', 'refunded', 'reversed'] &&
+      data.fundingConfirmed is bool &&
+      data.settlementStatus in ['pending', 'hybrid_partial', 'settled', 'reversed'] &&
+      isOptStr(data.returnUrl, 240) &&
+      isOptStr(data.providerReference, 80) &&
+      // CRITICAL INVARIANT: Approval never equals funded
+      ((data.status == 'approved' && data.fundingConfirmed == false) ||
+       (data.status == 'funded' && data.fundingConfirmed == true) ||
+       (data.status in ['initiated', 'application_submitted', 'declined'] && data.fundingConfirmed == false) ||
+       (data.status in ['refunded', 'reversed'])) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidLedgerEntry(data) {
+      return data.keys().hasAll([
+        'id', 'transactionId', 'merchantId', 'merchantOwnerUid',
+        'entryType', 'amount', 'currency', 'direction', 'note', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'transactionId', 'merchantId', 'merchantOwnerUid',
+        'entryType', 'amount', 'currency', 'direction', 'note', 'createdAt'
+      ]) &&
+      isValidId(data.id) &&
+      isValidId(data.transactionId) &&
+      isValidId(data.merchantId) &&
+      isValidId(data.merchantOwnerUid) &&
+      data.entryType in ['funding_credit', 'commission_fee', 'provider_deduction', 'settlement_payout', 'refund_debit', 'reversal_debit'] &&
+      data.amount is number && data.amount >= 0 && data.amount <= 100000000 &&
+      isValidCurrency(data.currency) &&
+      data.direction in ['credit', 'debit'] &&
+      isStr(data.note, 2, 200) &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidSettlement(data) {
+      return data.keys().hasAll([
+        'id', 'batchRef', 'merchantId', 'merchantOwnerUid', 'merchantName', 'grossTotal',
+        'commissionTotal', 'providerFeeTotal', 'netPayout', 'currency', 'mode',
+        'instantPercent', 'status', 'transactionCount', 'bankSummary', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'batchRef', 'merchantId', 'merchantOwnerUid', 'merchantName', 'grossTotal',
+        'commissionTotal', 'providerFeeTotal', 'netPayout', 'currency', 'mode',
+        'instantPercent', 'status', 'transactionCount', 'bankSummary', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      isStr(data.batchRef, 4, 64) &&
+      data.batchRef.matches('^[A-Z0-9_\\-]+$') &&
+      isValidId(data.merchantId) &&
+      isValidId(data.merchantOwnerUid) &&
+      isStr(data.merchantName, 1, 120) &&
+      data.grossTotal is number && data.grossTotal >= 0 &&
+      data.commissionTotal is number && data.commissionTotal >= 0 &&
+      data.providerFeeTotal is number && data.providerFeeTotal >= 0 &&
+      data.netPayout is number && data.netPayout >= 0 &&
+      isValidCurrency(data.currency) &&
+      data.mode in ['hybrid_instant', 'hybrid_t1', 'standard_t2'] &&
+      data.instantPercent is number && data.instantPercent >= 0 && data.instantPercent <= 100 &&
+      data.status in ['scheduled', 'processing', 'paid', 'held'] &&
+      data.transactionCount is number && data.transactionCount >= 0 &&
+      isStr(data.bankSummary, 2, 120) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidWebhookEvent(data) {
+      return data.keys().hasAll([
+        'id', 'merchantId', 'merchantOwnerUid', 'eventType', 'transactionId', 'endpointUrl',
+        'signatureHint', 'httpStatus', 'attemptCount', 'status', 'payloadSummary', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'merchantId', 'merchantOwnerUid', 'eventType', 'transactionId', 'endpointUrl',
+        'signatureHint', 'httpStatus', 'attemptCount', 'status', 'payloadSummary', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      isValidId(data.merchantId) &&
+      isValidId(data.merchantOwnerUid) &&
+      isStr(data.eventType, 3, 64) &&
+      isOptStr(data.transactionId, 128) &&
+      isOptStr(data.endpointUrl, 240) &&
+      isOptStr(data.signatureHint, 80) &&
+      data.httpStatus is number && data.httpStatus >= 0 && data.httpStatus <= 599 &&
+      data.attemptCount is number && data.attemptCount >= 0 && data.attemptCount <= 50 &&
+      data.status in ['delivered', 'pending', 'failed'] &&
+      isStr(data.payloadSummary, 2, 300) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidTeamMember(data) {
+      return data.keys().hasAll([
+        'id', 'merchantId', 'merchantOwnerUid', 'name', 'email', 'role', 'status', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'merchantId', 'merchantOwnerUid', 'name', 'email', 'role', 'status', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      isValidId(data.merchantId) &&
+      isValidId(data.merchantOwnerUid) &&
+      isStr(data.name, 2, 120) &&
+      isStr(data.email, 5, 160) &&
+      data.role in ['owner', 'developer', 'finance', 'operations'] &&
+      data.status in ['active', 'invited', 'revoked'] &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll([
+        'id', 'actorUid', 'actorEmail', 'actorRole', 'merchantId',
+        'action', 'resourceType', 'resourceId', 'summary', 'severity', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'actorUid', 'actorEmail', 'actorRole', 'merchantId',
+        'action', 'resourceType', 'resourceId', 'summary', 'severity', 'createdAt'
+      ]) &&
+      isValidId(data.id) &&
+      isValidId(data.actorUid) &&
+      isStr(data.actorEmail, 5, 160) &&
+      data.actorRole in ['merchant', 'admin'] &&
+      isOptStr(data.merchantId, 128) &&
+      isStr(data.action, 2, 80) &&
+      isStr(data.resourceType, 2, 60) &&
+      isOptStr(data.resourceId, 128) &&
+      isStr(data.summary, 2, 260) &&
+      data.severity in ['info', 'warning', 'critical'] &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidProviderConfig(data) {
+      return data.keys().hasAll([
+        'id', 'name', 'code', 'enabled', 'sandboxAvailable', 'minAmount', 'maxAmount',
+        'maxTenorMonths', 'interestRateMonthly', 'providerFeeRate', 'approvalRate',
+        'avgFundingTime', 'description', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'name', 'code', 'enabled', 'sandboxAvailable', 'minAmount', 'maxAmount',
+        'maxTenorMonths', 'interestRateMonthly', 'providerFeeRate', 'approvalRate',
+        'avgFundingTime', 'description', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      isStr(data.name, 2, 80) &&
+      isStr(data.code, 2, 40) &&
+      data.enabled is bool &&
+      data.sandboxAvailable is bool &&
+      data.minAmount is number && data.minAmount >= 0 &&
+      data.maxAmount is number && data.maxAmount >= data.minAmount &&
+      data.maxTenorMonths is number && data.maxTenorMonths >= 1 && data.maxTenorMonths <= 36 &&
+      data.interestRateMonthly is number && data.interestRateMonthly >= 0 && data.interestRateMonthly <= 0.5 &&
+      data.providerFeeRate is number && data.providerFeeRate >= 0 && data.providerFeeRate <= 0.25 &&
+      data.approvalRate is number && data.approvalRate >= 0 && data.approvalRate <= 100 &&
+      isOptStr(data.avgFundingTime, 40) &&
+      isOptStr(data.description, 240) &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidHostedCheckoutSession(data) {
+      return data.keys().hasAll([
+        'id', 'merchantId', 'merchantOwnerUid', 'merchantName', 'orderId', 'description',
+        'amount', 'currency', 'returnUrl', 'environment', 'status', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'merchantId', 'merchantOwnerUid', 'merchantName', 'orderId', 'description',
+        'amount', 'currency', 'returnUrl', 'environment', 'status', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      isValidId(data.merchantId) &&
+      isValidId(data.merchantOwnerUid) &&
+      isStr(data.merchantName, 1, 120) &&
+      isStr(data.orderId, 1, 80) &&
+      isOptStr(data.description, 180) &&
+      data.amount is number && data.amount > 0 && data.amount <= 100000000 &&
+      isValidCurrency(data.currency) &&
+      isOptStr(data.returnUrl, 240) &&
+      data.environment in ['sandbox', 'live'] &&
+      data.status in ['open', 'in_progress', 'approved', 'funded', 'declined', 'expired'] &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // ---------------------------------------------------------
+    // Collection Rules
+    // ---------------------------------------------------------
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isAdmin() || (isSignedIn() && request.auth.uid == adminId));
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(adminId) && isValidAdminRecord(incoming()) && incoming().grantedAt == request.time;
+      allow update: if isAdmin() && isValidId(adminId) && isValidAdminRecord(incoming());
+      allow delete: if isAdmin() && isValidId(adminId);
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isAdmin() || (isSignedIn() && request.auth.uid == userId));
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().email == request.auth.token.email &&
+        (incoming().role == 'merchant' || isAdmin()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            request.auth.uid == userId &&
+            incoming().role == existing().role &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'merchantId', 'updatedAt'])
+          )
+        );
+      allow delete: if false;
+    }
+
+    match /merchants/{merchantId} {
+      allow get: if isValidId(merchantId) && (isAdmin() || (isSignedIn() && existing().ownerUid == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && existing().ownerUid == request.auth.uid);
+      allow create: if isVerifiedUser() &&
+        isValidId(merchantId) &&
+        isValidMerchant(incoming()) &&
+        incoming().id == merchantId &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().verificationStatus == 'pending' &&
+        incoming().commissionRate == 0.025 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(merchantId) &&
+        isValidMerchant(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().merchantCode == existing().merchantCode &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            existing().ownerUid == request.auth.uid &&
+            incoming().verificationStatus == existing().verificationStatus &&
+            incoming().commissionRate == existing().commissionRate &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'businessName', 'businessEmail', 'category', 'country', 'rcNumber', 'websiteUrl',
+              'settlementBank', 'settlementAccount', 'subscriptionTier', 'subscriptionStatus',
+              'settlementMode', 'instantPayoutPercent', 'webhookUrl', 'webhookSecretHint',
+              'environment', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(merchantId);
+    }
+
+    match /apiKeys/{keyId} {
+      allow get: if isValidId(keyId) && (isAdmin() || (isSignedIn() && existing().ownerUid == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && existing().ownerUid == request.auth.uid);
+      allow create: if isVerifiedUser() &&
+        isValidId(keyId) &&
+        isValidApiKey(incoming()) &&
+        incoming().id == keyId &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        ownsMerchant(incoming().merchantId);
+      allow update: if isVerifiedUser() &&
+        isValidId(keyId) &&
+        isValidApiKey(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().merchantId == existing().merchantId &&
+        incoming().keyHash == existing().keyHash &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          isAdmin() ||
+          (
+            existing().ownerUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'lastUsedAt', 'label'])
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidId(keyId) && (isAdmin() || existing().ownerUid == request.auth.uid);
+    }
+
+    match /transactions/{transactionId} {
+      allow get: if isValidId(transactionId) && (isAdmin() || (isSignedIn() && existing().merchantOwnerUid == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && existing().merchantOwnerUid == request.auth.uid);
+      allow create: if isVerifiedUser() &&
+        isValidId(transactionId) &&
+        isValidTransaction(incoming()) &&
+        incoming().id == transactionId &&
+        incoming().merchantOwnerUid == request.auth.uid &&
+        incoming().commissionRate == 0.025 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        ownsMerchant(incoming().merchantId);
+      allow update: if isVerifiedUser() &&
+        isValidId(transactionId) &&
+        isValidTransaction(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().reference == existing().reference &&
+        incoming().idempotencyKey == existing().idempotencyKey &&
+        incoming().merchantId == existing().merchantId &&
+        incoming().merchantOwnerUid == existing().merchantOwnerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            existing().merchantOwnerUid == request.auth.uid &&
+            !(existing().status in ['declined', 'refunded', 'reversed']) &&
+            incoming().commissionRate == existing().commissionRate &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'fundingConfirmed', 'commissionAmount', 'providerFee',
+              'netSettlementAmount', 'settlementStatus', 'providerReference', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if false;
+    }
+
+    match /ledgerEntries/{entryId} {
+      allow get: if isValidId(entryId) && (isAdmin() || (isSignedIn() && existing().merchantOwnerUid == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && existing().merchantOwnerUid == request.auth.uid);
+      allow create: if isVerifiedUser() &&
+        isValidId(entryId) &&
+        isValidLedgerEntry(incoming()) &&
+        incoming().id == entryId &&
+        incoming().createdAt == request.time &&
+        (
+          isAdmin() ||
+          (incoming().merchantOwnerUid == request.auth.uid && ownsMerchant(incoming().merchantId))
+        );
+      allow update, delete: if false;
+    }
+
+    match /settlements/{settlementId} {
+      allow get: if isValidId(settlementId) && (isAdmin() || (isSignedIn() && existing().merchantOwnerUid == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && existing().merchantOwnerUid == request.auth.uid);
+      allow create: if isVerifiedUser() &&
+        isValidId(settlementId) &&
+        isValidSettlement(incoming()) &&
+        incoming().id == settlementId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            incoming().merchantOwnerUid == request.auth.uid &&
+            incoming().status == 'scheduled' &&
+            ownsMerchant(incoming().merchantId)
+          )
+        );
+      allow update: if isVerifiedUser() &&
+        isValidId(settlementId) &&
+        isValidSettlement(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().batchRef == existing().batchRef &&
+        incoming().merchantId == existing().merchantId &&
+        incoming().merchantOwnerUid == existing().merchantOwnerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            existing().merchantOwnerUid == request.auth.uid &&
+            existing().status == 'scheduled' &&
+            incoming().status == 'scheduled' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['grossTotal', 'commissionTotal', 'providerFeeTotal', 'netPayout', 'transactionCount', 'updatedAt'])
+          )
+        );
+      allow delete: if false;
+    }
+
+    match /webhookEvents/{eventId} {
+      allow get: if isValidId(eventId) && (isAdmin() || (isSignedIn() && existing().merchantOwnerUid == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && existing().merchantOwnerUid == request.auth.uid);
+      allow create: if isVerifiedUser() &&
+        isValidId(eventId) &&
+        isValidWebhookEvent(incoming()) &&
+        incoming().id == eventId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (incoming().merchantOwnerUid == request.auth.uid && ownsMerchant(incoming().merchantId))
+        );
+      allow update: if isVerifiedUser() &&
+        isValidId(eventId) &&
+        isValidWebhookEvent(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().merchantId == existing().merchantId &&
+        incoming().merchantOwnerUid == existing().merchantOwnerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            existing().merchantOwnerUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'httpStatus', 'attemptCount', 'updatedAt'])
+          )
+        );
+      allow delete: if false;
+    }
+
+    match /teamMembers/{memberId} {
+      allow get: if isValidId(memberId) && (isAdmin() || (isSignedIn() && existing().merchantOwnerUid == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && existing().merchantOwnerUid == request.auth.uid);
+      allow create: if isVerifiedUser() &&
+        isValidId(memberId) &&
+        isValidTeamMember(incoming()) &&
+        incoming().id == memberId &&
+        incoming().merchantOwnerUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        ownsMerchant(incoming().merchantId);
+      allow update: if isVerifiedUser() &&
+        isValidId(memberId) &&
+        isValidTeamMember(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().merchantId == existing().merchantId &&
+        incoming().merchantOwnerUid == existing().merchantOwnerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            existing().merchantOwnerUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'role', 'status', 'updatedAt'])
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidId(memberId) && (isAdmin() || existing().merchantOwnerUid == request.auth.uid);
+    }
+
+    match /auditLogs/{logId} {
+      allow get: if isValidId(logId) && (isAdmin() || (isSignedIn() && existing().actorUid == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && existing().actorUid == request.auth.uid);
+      allow create: if isVerifiedUser() &&
+        isValidId(logId) &&
+        isValidAuditLog(incoming()) &&
+        incoming().id == logId &&
+        incoming().actorUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        (incoming().actorRole == 'merchant' || isAdmin());
+      allow update, delete: if false;
+    }
+
+    match /providers/{providerId} {
+      allow get: if isValidId(providerId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(providerId) && isValidProviderConfig(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(providerId) && isValidProviderConfig(incoming()) && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(providerId);
+    }
+
+    match /hostedCheckouts/{sessionId} {
+      allow get: if isValidId(sessionId);
+      allow list: if isAdmin() || (isSignedIn() && existing().merchantOwnerUid == request.auth.uid);
+      allow create: if isVerifiedUser() &&
+        isValidId(sessionId) &&
+        isValidHostedCheckoutSession(incoming()) &&
+        incoming().id == sessionId &&
+        incoming().merchantOwnerUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        ownsMerchant(incoming().merchantId);
+      allow update: if isVerifiedUser() &&
+        isValidId(sessionId) &&
+        isValidHostedCheckoutSession(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().merchantId == existing().merchantId &&
+        incoming().merchantOwnerUid == existing().merchantOwnerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            existing().merchantOwnerUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(sessionId);
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "name": "VisPay — Flexible Payment",
+  "short_name": "VisPay",
+  "description": "BNPL payment orchestration platform by Visibyl Technologies for merchants, hosted checkout, API keys, and hybrid settlements.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#FFFFFF",
+  "theme_color": "#0A369D",
+  "icons": [
+    {
+      "src": "/assets/aistudio/file_00000000c14081f4b3380ffcb107d53e_f35d34e0.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
