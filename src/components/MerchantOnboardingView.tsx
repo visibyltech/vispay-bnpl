@@ -177,16 +177,6 @@ export function MerchantOnboardingView({
         <form onSubmit={handleSubmit} className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6">
           <div className="grid sm:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="m-owner-first" className="text-xs font-medium text-slate-700 block mb-1.5">Owner first name</label>
-              <input id="m-owner-first" required value={ownerFirstName} onChange={(e) => setOwnerFirstName(e.target.value)} autoComplete="given-name" placeholder="First name" className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-300 focus:border-[#0A369D] outline-none" />
-            </div>
-            <div>
-              <label htmlFor="m-owner-last" className="text-xs font-medium text-slate-700 block mb-1.5">Owner last name</label>
-              <input id="m-owner-last" required value={ownerLastName} onChange={(e) => setOwnerLastName(e.target.value)} autoComplete="family-name" placeholder="Last name" className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-300 focus:border-[#0A369D] outline-none" />
-            </div>
-          </div>
-          <div className="grid sm:grid-cols-2 gap-4">
-            <div>
               <label htmlFor="m-name" className="text-xs font-medium text-slate-700 block mb-1.5">
                 Business name
               </label>
