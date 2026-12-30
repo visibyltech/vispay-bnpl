@@ -42,7 +42,6 @@ import {
   formatTimestamp,
   NIGERIAN_BANKS,
   settlementModeLabel,
-  SUBSCRIPTION_PLANS,
   txStatusLabel,
 } from '../lib/finance.ts';
 import {
@@ -67,7 +66,6 @@ import type {
   ProviderConfig,
   SettlementMode,
   SettlementRecord,
-  SubscriptionTier,
   TeamMemberRecord,
   TransactionRecord,
   WebhookEventRecord,
@@ -107,7 +105,6 @@ const NAV_ITEMS: { id: MerchantSection; label: string; icon: React.ComponentType
   { id: 'webhooks', label: 'Webhooks', icon: Webhook },
   { id: 'docs', label: 'API Docs', icon: BookOpen },
   { id: 'team', label: 'Team Access', icon: Users },
-  { id: 'subscription', label: 'Subscription', icon: Shield },
   { id: 'profile', label: 'Business Profile', icon: Building2 },
 ];
 
@@ -412,22 +409,6 @@ export function MerchantPortal({
     }
   };
 
-  const handleSelectPlan = async (tier: SubscriptionTier) => {
-    setBusy(true);
-    try {
-      await updateMerchantProfile(
-        user,
-        merchant,
-        { subscriptionTier: tier, subscriptionStatus: tier === 'starter' ? 'active' : 'trialing' },
-        'subscription.updated'
-      );
-      await onRefresh();
-      onToast('success', `Subscription set to ${tier.toUpperCase()}`);
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
@@ -441,7 +422,7 @@ export function MerchantPortal({
         settlementBank: profileForm.settlementBank,
         settlementAccount: profileForm.settlementAccount,
         settlementMode: profileForm.settlementMode as SettlementMode,
-        instantPayoutPercent: Number(profileForm.instantPayoutPercent),
+        instantPayoutPercent: 100,
       });
       await onRefresh();
       onToast('success', 'Business profile updated');
@@ -1029,7 +1010,7 @@ export function MerchantPortal({
               <div className="px-6 py-4 border-b border-slate-200">
                 <h2 className="text-sm font-bold text-slate-900">Hybrid settlement batches</h2>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Active schedule: {settlementModeLabel(merchant.settlementMode)} ({merchant.instantPayoutPercent}% instant tranche)
+                  Settlement schedule: full payout (100%)
                 </p>
               </div>
               <div className="overflow-x-auto">
@@ -1365,48 +1346,6 @@ export function MerchantPortal({
             </div>
           )}
 
-          {section === 'subscription' && (
-            <div className="grid md:grid-cols-3 gap-5">
-              {SUBSCRIPTION_PLANS.map((plan) => {
-                const active = merchant.subscriptionTier === plan.id;
-                return (
-                  <div
-                    key={plan.id}
-                    className={`bg-white rounded-xl p-6 border flex flex-col justify-between ${
-                      active ? 'border-[#0A369D] ring-1 ring-[#0A369D]/15' : 'border-slate-200'
-                    }`}
-                  >
-                    <div>
-                      <p className="text-xs font-semibold text-[#0A369D]">{plan.audience}</p>
-                      <h3 className="text-lg font-bold text-slate-900 mt-1">{plan.name}</h3>
-                      <p className="text-2xl font-extrabold font-mono tabular-nums text-slate-900 mt-3">
-                        {plan.monthlyPrice === 0 ? 'Free' : formatMoney(plan.monthlyPrice, 'NGN')}
-                        {plan.monthlyPrice > 0 && <span className="text-xs font-normal text-slate-500">/mo</span>}
-                      </p>
-                      <p className="text-xs text-slate-600 mt-2">{plan.settlementSummary}</p>
-                      <ul className="mt-4 pt-4 border-t border-slate-100 space-y-2 text-xs text-slate-600">
-                        {plan.limits.map((l) => (
-                          <li key={l}>{l}</li>
-                        ))}
-                      </ul>
-                    </div>
-                    <button
-                      type="button"
-                      disabled={active || busy}
-                      onClick={() => handleSelectPlan(plan.id)}
-                      className={`mt-6 w-full py-2.5 text-xs font-semibold rounded-lg cursor-pointer ${
-                        active
-                          ? 'bg-blue-50 text-[#0A369D] cursor-default'
-                          : 'bg-[#0A369D] text-white hover:bg-[#082B7D]'
-                      }`}
-                    >
-                      {active ? `Current Plan (${merchant.subscriptionStatus})` : `Switch to ${plan.name}`}
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          )}
 
           {section === 'profile' && (
             <form onSubmit={handleSaveProfile} className="bg-white border border-slate-200 rounded-xl p-6 sm:p-7 space-y-5 max-w-3xl">
@@ -1485,20 +1424,6 @@ export function MerchantPortal({
                     <option value="hybrid_t1">Hybrid Split (T+1 / T+2)</option>
                     <option value="standard_t2">Standard Settlement (T+2)</option>
                   </select>
-                </div>
-                <div>
-                  <label className="text-xs font-medium text-slate-700 block mb-1">
-                    Instant tranche ({profileForm.instantPayoutPercent}%)
-                  </label>
-                  <input
-                    type="range"
-                    min={20}
-                    max={90}
-                    step={10}
-                    value={profileForm.instantPayoutPercent}
-                    onChange={(e) => setProfileForm((f) => ({ ...f, instantPayoutPercent: Number(e.target.value) }))}
-                    className="w-full accent-[#0A369D] mt-2 cursor-pointer"
-                  />
                 </div>
               </div>
               <button
