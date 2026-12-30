@@ -15,7 +15,7 @@ interface LandingPageProps {
   onOpenApkModal: () => void;
 }
 
-export function LandingPage({ providers, isSignedIn, isAdmin, onSignIn, onOpenMerchant, onOpenAdmin, onOpenCheckout, onOpenDocs }: LandingPageProps) {
+export function LandingPage({ providers, isSignedIn, isAdmin, onSignIn, onAdminSignIn, onOpenMerchant, onOpenAdmin, onOpenCheckout, onOpenDocs }: LandingPageProps) {
   const enter = () => isSignedIn ? onOpenMerchant() : onSignIn();
   return <div className="min-h-screen bg-[#f7f9fc] text-[#101b32]">
     <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/90 backdrop-blur-xl">
