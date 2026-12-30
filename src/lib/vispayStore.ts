@@ -239,7 +239,7 @@ export async function registerMerchant(
     settlementBank: input.settlementBank.trim().slice(0, 100),
     settlementAccount: input.settlementAccount.trim().slice(0, 30),
     verificationStatus: 'pending',
-    subscriptionTier: input.subscriptionTier,
+    subscriptionTier: 'starter',
     subscriptionStatus: 'trialing',
     commissionRate: VISPAY_COMMISSION_RATE,
     settlementMode: input.settlementMode,
