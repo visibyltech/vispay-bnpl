@@ -21,7 +21,7 @@ export function MerchantOnboardingView({
   onBack,
   onToast,
 }: MerchantOnboardingViewProps) {
-  const [businessName, setBusinessName] = useState('');
+  const [businessName, setBusinessName] = useState(() => localStorage.getItem('vispay_signup_business') || '');
   const [businessEmail, setBusinessEmail] = useState(user.email || '');
   const [category, setCategory] = useState('Electronics & Gadgets');
   const [country, setCountry] = useState('Nigeria');
