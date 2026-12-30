@@ -4,6 +4,8 @@ import dotenv from 'dotenv';
 import path from 'node:path';
 import fs from 'node:fs';
 import { z } from 'zod';
+import { applicationDefault, cert, getApps, initializeApp } from 'firebase-admin/app';
+import { getFirestore } from 'firebase-admin/firestore';
 
 dotenv.config();
 
@@ -22,6 +24,46 @@ app.use((_req, res, next) => {
 });
 
 const COMMISSION_RATE = 0.025; // 2.5% on successfully funded transactions
+
+// Verify server API keys against hashed records created in the merchant portal.
+let adminDb: ReturnType<typeof getFirestore> | null = null;
+try {
+  if (!getApps().length) {
+    const rawServiceAccount = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+    initializeApp(rawServiceAccount
+      ? { credential: cert(JSON.parse(rawServiceAccount)), projectId: process.env.FIREBASE_PROJECT_ID || 'vispay-d703e' }
+      : { credential: applicationDefault(), projectId: process.env.FIREBASE_PROJECT_ID || 'vispay-d703e' });
+  }
+  adminDb = getFirestore();
+} catch (error) {
+  console.error('Firebase Admin initialization failed. Protected API routes will return 503 until credentials are configured.');
+}
+
+async function authenticateMerchantSecret(req: express.Request, res: express.Response, next: express.NextFunction) {
+  const token = (req.header('authorization') || '').replace('Bearer ', '').trim();
+  if (!token || !token.startsWith('vsp_') || !token.includes('_sk_')) {
+    res.status(401).json({ error: 'Provide a VisPay secret key using Authorization: Bearer <secret_key>.' });
+    return;
+  }
+  if (!adminDb) {
+    res.status(503).json({ error: 'Merchant API authentication is not configured. Set FIREBASE_SERVICE_ACCOUNT_JSON in the server environment.' });
+    return;
+  }
+  try {
+    const keyHash = crypto.createHash('sha256').update(token).digest('hex');
+    const snapshot = await adminDb.collection('apiKeys').where('keyHash', '==', keyHash).limit(1).get();
+    const record = snapshot.docs[0]?.data();
+    const environment = token.startsWith('vsp_live_') ? 'live' : 'sandbox';
+    if (!record || record.status !== 'active' || record.keyType !== 'secret' || record.environment !== environment) {
+      res.status(401).json({ error: 'API key is invalid, revoked, or not authorized for this environment.' });
+      return;
+    }
+    next();
+  } catch (error) {
+    console.error('Merchant API key verification failed:', error);
+    res.status(503).json({ error: 'Unable to verify API key. Check Firebase Admin credentials and Firestore access.' });
+  }
+}
 
 const PROVIDERS = [
   {
@@ -220,7 +262,7 @@ const calculateSchema = z.object({
   instantPercent: z.number().finite().min(0).max(100).default(70),
 });
 
-app.post('/api/v1/checkout/calculate', (req, res) => {
+app.post('/api/v1/checkout/calculate', authenticateMerchantSecret, (req, res) => {
   const parsed = calculateSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: 'Invalid calculation parameters', details: parsed.error.flatten() });
