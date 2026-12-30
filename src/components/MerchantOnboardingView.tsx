@@ -170,7 +170,7 @@ export function MerchantOnboardingView({
             Register your business on VisPay
           </h1>
           <p className="text-sm text-slate-600 mt-1.5">
-            Instant sandbox access with self-service API keys, hybrid settlement settings, and verification review.
+            Your sandbox dashboard is ready. Live mode unlocks after business verification. VisPay charges 2.5% only on successfully funded transactions.
           </p>
         </div>
 
@@ -329,42 +329,6 @@ export function MerchantOnboardingView({
                   <option value="standard_t2">Standard Settlement (T+2)</option>
                 </select>
               </div>
-              <div>
-                <label htmlFor="m-pct" className="text-xs font-medium text-slate-700 block mb-1.5">
-                  Instant tranche ({instantPayoutPercent}%)
-                </label>
-                <input
-                  id="m-pct"
-                  type="range"
-                  min={20}
-                  max={90}
-                  step={10}
-                  value={instantPayoutPercent}
-                  onChange={(e) => setInstantPayoutPercent(Number(e.target.value))}
-                  className="w-full accent-[#0A369D] mt-2 cursor-pointer"
-                />
-              </div>
-            </div>
-          </div>
-
-          <div className="border-t border-slate-100 pt-5 space-y-3">
-            <h2 className="text-sm font-bold text-slate-900">Subscription plan</h2>
-            <div className="grid sm:grid-cols-3 gap-3">
-              {SUBSCRIPTION_PLANS.map((plan) => (
-                <button
-                  key={plan.id}
-                  type="button"
-                  onClick={() => setSubscriptionTier(plan.id)}
-                  className={`text-left p-3.5 rounded-xl border transition-colors cursor-pointer ${
-                    subscriptionTier === plan.id
-                      ? 'border-[#0A369D] bg-blue-50/50'
-                      : 'border-slate-200 hover:border-slate-300'
-                  }`}
-                >
-                  <p className="text-sm font-bold text-slate-900">{plan.name}</p>
-                  <p className="text-xs text-slate-600 mt-0.5">{plan.audience}</p>
-                </button>
-              ))}
             </div>
           </div>
 
