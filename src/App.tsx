@@ -200,14 +200,17 @@ function VisPayApp() {
     const unsub = onAuthStateChanged(auth, async (nextUser) => {
       setUser(nextUser);
       if (nextUser) {
-        const adminStatus = await isAuthorizedAdmin(nextUser);
+        let adminStatus = false;
+        try { adminStatus = await isAuthorizedAdmin(nextUser); }
+        catch (err) { console.error('Admin role lookup failed:', err); }
         setIsAdmin(adminStatus);
         setRoute(adminStatus ? 'admin' : 'merchant');
         try {
           await ensureUserProfile(nextUser, adminStatus);
           await refreshAllData(nextUser, adminStatus);
         } catch (err) {
-          console.error('Profile setup failed:', err);
+          console.error('Profile/workspace setup failed:', err);
+          pushToast('error', 'Account signed in', 'Workspace data could not load. Check Firebase Firestore rules and try Refresh.');
         }
       } else {
         setIsAdmin(false);
@@ -222,6 +225,10 @@ function VisPayApp() {
         setAuditLogs([]);
       }
       setAuthReady(true);
+    }, (error) => {
+      console.error('Firebase auth state listener failed:', error);
+      setAuthReady(true);
+      pushToast('error', 'Authentication unavailable', error.message || 'Check Firebase Authentication configuration.');
     });
     return () => unsub();
     // eslint-disable-next-line react-hooks/exhaustive-deps
