@@ -36,7 +36,7 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
               <AlertTriangle className="w-6 h-6" />
             </div>
             <h1 className="text-lg font-semibold text-slate-900 mb-2">Unable to display this screen</h1>
-            <p className="text-sm text-slate-600 mb-6">{friendly}</p>
+            <p className="text-sm text-slate-600 mb-3">{friendly}</p><details className="mb-6 rounded-lg bg-slate-50 p-3 text-left"><summary className="cursor-pointer text-xs font-semibold text-slate-500">Technical error details</summary><pre className="mt-2 whitespace-pre-wrap break-words text-xs text-red-700">{this.state.message}</pre></details>
             <button
               type="button"
               onClick={() => window.location.reload()}
