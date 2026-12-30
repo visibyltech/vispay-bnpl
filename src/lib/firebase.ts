@@ -13,7 +13,7 @@ export const firebaseConfig = {
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 export const db = getFirestore(app);
-export const PRIMARY_ADMIN_EMAIL = 'usitakatelvin@gmail.com';
+export const PRIMARY_ADMIN_EMAIL = 'talk2visibyl@gmail.com';
 export const signInWithEmail = (email: string, password: string) => signInWithEmailAndPassword(auth, email, password);
 export const createEmailAccount = async (email: string, password: string) => {
   const credential = await createUserWithEmailAndPassword(auth, email, password);
