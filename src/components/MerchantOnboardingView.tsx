@@ -23,8 +23,8 @@ export function MerchantOnboardingView({
 }: MerchantOnboardingViewProps) {
   const [businessName, setBusinessName] = useState(() => localStorage.getItem('vispay_signup_business') || '');
   const [businessEmail, setBusinessEmail] = useState(user.email || '');
-  const [ownerFirstName] = useState(() => localStorage.getItem('vispay_signup_first_name') || '');
-  const [ownerLastName] = useState(() => localStorage.getItem('vispay_signup_last_name') || '');
+  const [ownerFirstName, setOwnerFirstName] = useState(() => localStorage.getItem('vispay_signup_first_name') || '');
+  const [ownerLastName, setOwnerLastName] = useState(() => localStorage.getItem('vispay_signup_last_name') || '');
   const [ownerPhone] = useState(() => localStorage.getItem('vispay_signup_phone') || '');
   const [businessType] = useState(() => localStorage.getItem('vispay_signup_business_type') || '');
   const [category, setCategory] = useState('Electronics & Gadgets');
@@ -175,6 +175,16 @@ export function MerchantOnboardingView({
         </div>
 
         <form onSubmit={handleSubmit} className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6">
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label htmlFor="m-owner-first" className="text-xs font-medium text-slate-700 block mb-1.5">Owner first name</label>
+              <input id="m-owner-first" required value={ownerFirstName} onChange={(e) => setOwnerFirstName(e.target.value)} autoComplete="given-name" placeholder="First name" className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-300 focus:border-[#0A369D] outline-none" />
+            </div>
+            <div>
+              <label htmlFor="m-owner-last" className="text-xs font-medium text-slate-700 block mb-1.5">Owner last name</label>
+              <input id="m-owner-last" required value={ownerLastName} onChange={(e) => setOwnerLastName(e.target.value)} autoComplete="family-name" placeholder="Last name" className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-300 focus:border-[#0A369D] outline-none" />
+            </div>
+          </div>
           <div className="grid sm:grid-cols-2 gap-4">
             <div>
               <label htmlFor="m-name" className="text-xs font-medium text-slate-700 block mb-1.5">
