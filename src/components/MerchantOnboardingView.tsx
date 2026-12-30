@@ -23,6 +23,10 @@ export function MerchantOnboardingView({
 }: MerchantOnboardingViewProps) {
   const [businessName, setBusinessName] = useState(() => localStorage.getItem('vispay_signup_business') || '');
   const [businessEmail, setBusinessEmail] = useState(user.email || '');
+  const [ownerFirstName] = useState(() => localStorage.getItem('vispay_signup_first_name') || '');
+  const [ownerLastName] = useState(() => localStorage.getItem('vispay_signup_last_name') || '');
+  const [ownerPhone] = useState(() => localStorage.getItem('vispay_signup_phone') || '');
+  const [businessType] = useState(() => localStorage.getItem('vispay_signup_business_type') || '');
   const [category, setCategory] = useState('Electronics & Gadgets');
   const [country, setCountry] = useState('Nigeria');
   const [rcNumber, setRcNumber] = useState('');
@@ -51,8 +55,8 @@ export function MerchantOnboardingView({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!businessName.trim() || !businessEmail.includes('@')) {
-      onToast('error', 'Complete required fields', 'Enter your business name and a valid business email.');
+    if (!businessName.trim() || !businessEmail.includes('@') || !ownerFirstName.trim() || !ownerLastName.trim()) {
+      onToast('error', 'Complete required fields', 'Enter your business name, owner first and last name, and a valid business email.');
       return;
     }
     setBusy(true);
@@ -61,6 +65,10 @@ export function MerchantOnboardingView({
         user,
         {
           businessName,
+          ownerFirstName,
+          ownerLastName,
+          ownerPhone,
+          businessType,
           businessEmail,
           category,
           country,
