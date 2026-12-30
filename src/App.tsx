@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
-import { auth, signInWithGoogle, signOutUser, testFirestoreConnection } from './lib/firebase.ts';
+import { auth, signOutUser, testFirestoreConnection } from './lib/firebase.ts';
+import { EmailAuthView } from './components/EmailAuthView.tsx';
 import {
   ensureUserProfile,
   fetchProviders,
@@ -225,22 +226,7 @@ function VisPayApp() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const handleSignIn = async () => {
-    try {
-      const cred = await signInWithGoogle();
-      const adminStatus = await isAuthorizedAdmin(cred.user);
-      setIsAdmin(adminStatus);
-      await ensureUserProfile(cred.user, adminStatus);
-      await refreshAllData(cred.user, adminStatus);
-      pushToast('success', 'Signed in to VisPay', cred.user.email || undefined);
-      navigate('merchant');
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Sign-in cancelled';
-      if (!msg.includes('popup-closed-by-user')) {
-        pushToast('error', 'Sign-in failed', msg);
-      }
-    }
-  };
+  const handleSignIn = () => navigate('merchant');
 
   const handleSignOut = async () => {
     await signOutUser();
@@ -326,32 +312,20 @@ function VisPayApp() {
   } else if (route === 'merchant') {
     if (!user) {
       view = (
-        <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-          <div className="max-w-md w-full bg-white border border-slate-200 rounded-2xl p-8 text-center space-y-5">
-            <VisPayLogo variant="full" className="w-36 mx-auto" />
-            <div>
-              <h1 className="text-xl font-bold text-slate-900">Sign in to Merchant Portal</h1>
-              <p className="text-sm text-slate-600 mt-1">
-                Access your Merchant ID, API keys, hosted checkout links, and settlement ledger.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={handleSignIn}
-              className="w-full py-3 px-4 text-sm font-semibold rounded-xl bg-[#0A369D] text-white hover:bg-[#082B7D] cursor-pointer"
-            >
-              Continue with Google
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('landing')}
-              className="text-xs font-medium text-slate-500 hover:text-slate-900 cursor-pointer"
-            >
-              Back to VisPay Home
-            </button>
-          </div>
-        </div>
-      );
+        <EmailAuthView
+          onBack={() => navigate('landing')}
+          onSuccess={async () => {
+            const active = auth.currentUser;
+            if (!active) return;
+            const adminStatus = await isAuthorizedAdmin(active);
+            setIsAdmin(adminStatus);
+            await ensureUserProfile(active, adminStatus);
+            await refreshAllData(active, adminStatus);
+            navigate('merchant');
+          }}
+          onToast={pushToast}
+        />
+
     } else if (loadingWorkspace && !merchant) {
       view = (
         <div className="min-h-screen bg-slate-50 flex items-center justify-center">
