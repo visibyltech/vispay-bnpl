@@ -2,9 +2,9 @@ import React, { useState } from 'react';
 import { ArrowLeft, Check, Copy, KeyRound, ShieldCheck } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import { VisPayLogo } from './VisPayLogo.tsx';
-import { NIGERIAN_BANKS, SUBSCRIPTION_PLANS } from '../lib/finance.ts';
+import { NIGERIAN_BANKS } from '../lib/finance.ts';
 import { registerMerchant } from '../lib/vispayStore.ts';
-import type { SettlementMode, SubscriptionTier } from '../lib/types.ts';
+import type { SettlementMode } from '../lib/types.ts';
 
 interface MerchantOnboardingViewProps {
   user: User;
@@ -34,8 +34,8 @@ export function MerchantOnboardingView({
   const [settlementBank, setSettlementBank] = useState(NIGERIAN_BANKS[0]);
   const [settlementAccount, setSettlementAccount] = useState('');
   const [settlementMode, setSettlementMode] = useState<SettlementMode>('hybrid_instant');
-  const [instantPayoutPercent, setInstantPayoutPercent] = useState(70);
-  const [subscriptionTier, setSubscriptionTier] = useState<SubscriptionTier>('growth');
+  const instantPayoutPercent = 100;
+  const subscriptionTier = 'starter';
   const [webhookUrl, setWebhookUrl] = useState('');
   const [busy, setBusy] = useState(false);
 
