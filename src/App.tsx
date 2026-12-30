@@ -205,6 +205,7 @@ function VisPayApp() {
         setRoute(adminStatus ? 'admin' : 'merchant');
         try {
           await ensureUserProfile(nextUser, adminStatus);
+          if (!adminStatus) await provisionSandboxMerchant(nextUser, adminStatus);
           await refreshAllData(nextUser, adminStatus);
         } catch (err) {
           console.error('Profile setup failed:', err);
@@ -225,9 +226,30 @@ function VisPayApp() {
     });
     return () => unsub();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [provisionSandboxMerchant]);
 
   const handleSignIn = () => navigate('merchant');
+
+  const provisionSandboxMerchant = useCallback(async (activeUser: User, adminFlag: boolean) => {
+    const existing = await loadMerchantWorkspace(activeUser.uid);
+    if (existing.merchant) return;
+    const businessName = localStorage.getItem('vispay_signup_business') || activeUser.displayName || 'My Business';
+    const businessEmail = activeUser.email || '';
+    await import('./lib/vispayStore.ts').then(({ registerMerchant }) => registerMerchant(activeUser, {
+      businessName,
+      businessEmail,
+      category: localStorage.getItem('vispay_signup_business_type') || 'General commerce',
+      country: localStorage.getItem('vispay_signup_country') || 'Nigeria',
+      rcNumber: '',
+      websiteUrl: localStorage.getItem('vispay_signup_website') || '',
+      settlementBank: 'Access Bank',
+      settlementAccount: '',
+      settlementMode: 'hybrid_instant',
+      instantPayoutPercent: 70,
+      subscriptionTier: 'starter',
+      webhookUrl: '',
+    }, adminFlag));
+  }, []);
 
   const handleSignOut = async () => {
     await signOutUser();
@@ -322,6 +344,7 @@ function VisPayApp() {
             const adminStatus = await isAuthorizedAdmin(active);
             setIsAdmin(adminStatus);
             await ensureUserProfile(active, adminStatus);
+            if (!adminStatus) await provisionSandboxMerchant(active, adminStatus);
             await refreshAllData(active, adminStatus);
             navigate(adminStatus ? 'admin' : 'merchant');
           }}
