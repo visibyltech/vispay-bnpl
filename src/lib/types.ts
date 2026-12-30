@@ -244,7 +244,6 @@ export type MerchantSection =
   | 'webhooks'
   | 'docs'
   | 'team'
-  | 'subscription'
   | 'profile';
 
 export type AdminSection =
