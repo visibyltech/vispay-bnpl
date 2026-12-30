@@ -202,6 +202,7 @@ function VisPayApp() {
       if (nextUser) {
         const adminStatus = await isAuthorizedAdmin(nextUser);
         setIsAdmin(adminStatus);
+        setRoute(adminStatus ? 'admin' : 'merchant');
         try {
           await ensureUserProfile(nextUser, adminStatus);
           await refreshAllData(nextUser, adminStatus);
@@ -276,6 +277,7 @@ function VisPayApp() {
           isSignedIn={Boolean(user)}
           isAdmin={isAdmin}
           onSignIn={handleSignIn}
+          onAdminSignIn={() => navigate('merchant')}
           onOpenMerchant={() => navigate('merchant')}
           onOpenAdmin={() => navigate('admin')}
           onOpenCheckout={(amount, providerId, tenor) => {
@@ -321,7 +323,7 @@ function VisPayApp() {
             setIsAdmin(adminStatus);
             await ensureUserProfile(active, adminStatus);
             await refreshAllData(active, adminStatus);
-            navigate('merchant');
+            navigate(adminStatus ? 'admin' : 'merchant');
           }}
           onToast={pushToast}
         />
@@ -382,6 +384,7 @@ function VisPayApp() {
         isSignedIn={Boolean(user)}
         isAdmin={isAdmin}
         onSignIn={handleSignIn}
+        onAdminSignIn={() => navigate('merchant')}
         onOpenMerchant={() => navigate('merchant')}
         onOpenAdmin={() => navigate('admin')}
         onOpenCheckout={(amount, providerId, tenor) => {
