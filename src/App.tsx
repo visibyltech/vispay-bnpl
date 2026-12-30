@@ -226,7 +226,7 @@ function VisPayApp() {
     });
     return () => unsub();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [provisionSandboxMerchant]);
+  }, []);
 
   const handleSignIn = () => navigate('merchant');
 
