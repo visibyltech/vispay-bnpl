@@ -55,8 +55,8 @@ export function MerchantOnboardingView({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!businessName.trim() || !businessEmail.includes('@') || !ownerFirstName.trim() || !ownerLastName.trim()) {
-      onToast('error', 'Complete required fields', 'Enter your business name, owner first and last name, and a valid business email.');
+    if (!businessName.trim() || !businessEmail.includes('@')) {
+      onToast('error', 'Complete required fields', 'Enter your business name and a valid business email.');
       return;
     }
     setBusy(true);
@@ -170,7 +170,7 @@ export function MerchantOnboardingView({
             Register your business on VisPay
           </h1>
           <p className="text-sm text-slate-600 mt-1.5">
-            Your sandbox dashboard is ready. Live mode unlocks after business verification. VisPay charges 2.5% only on successfully funded transactions.
+            Your dashboard is accessible after account setup. Complete business verification from the dashboard when ready. VisPay charges 2.5% only on successfully funded transactions.
           </p>
         </div>
 
