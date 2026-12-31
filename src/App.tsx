@@ -457,6 +457,7 @@ function MerchantDashboardEmpty({ user, onStartVerification, onOpenAdmin, onSign
 }) {
   const [mode, setMode] = useState<'test' | 'live'>('test');
   const [section, setSection] = useState('Overview');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const menu = [
     { label: 'Overview', icon: '▦' },
     { label: 'Transactions', icon: '↗' },
@@ -472,22 +473,22 @@ function MerchantDashboardEmpty({ user, onStartVerification, onOpenAdmin, onSign
   const selectSection = (label: string) => {
     setSection(label);
     if (label === 'Business verification') onStartVerification();
+    setMobileMenuOpen(false);
   };
   return (
     <div className="min-h-screen bg-[#f5f7fb] text-slate-900">
       <header className="sticky top-0 z-20 h-[72px] bg-white border-b border-slate-200 flex items-center justify-between px-4 sm:px-7">
-        <div className="flex items-center gap-8"><VisPayLogo variant="wordmark" /><span className="hidden md:block text-sm text-slate-500">Merchant workspace</span></div>
+        <div className="flex items-center gap-3"><button className="lg:hidden rounded-lg border border-slate-200 px-3 py-2 text-slate-600" onClick={() => setMobileMenuOpen(!mobileMenuOpen)} aria-label="Toggle navigation">☰</button><VisPayLogo variant="wordmark" /><span className="hidden md:block text-sm text-slate-500">Merchant workspace</span></div>
         <div className="flex items-center gap-3">
-          <div className="flex items-center rounded-xl bg-slate-100 p-1 border border-slate-200" aria-label="Environment">
-            <button onClick={() => setMode('test')} className={`px-4 py-2 rounded-lg text-sm font-semibold ${mode === 'test' ? 'bg-white text-[#0A369D] shadow-sm' : 'text-slate-500'}`}>Test</button>
-            <button onClick={() => setMode('live')} className={`px-4 py-2 rounded-lg text-sm font-semibold ${mode === 'live' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-500'}`}>Live</button>
-          </div>
+          <span className="hidden sm:block text-xs font-semibold text-slate-500">{mode === 'test' ? 'TEST MODE' : 'LIVE MODE'}</span>
+          <button role="switch" aria-checked={mode === 'live'} aria-label="Switch between test and live mode" onClick={() => { if (mode === 'test') onStartVerification(); else setMode('test'); }} className={`relative h-7 w-12 rounded-full transition-colors ${mode === 'live' ? 'bg-emerald-600' : 'bg-slate-300'}`}><span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all ${mode === 'live' ? 'left-6' : 'left-1'}`}/></button>
+          <button onClick={onStartVerification} className="rounded-lg border border-[#0A369D] px-3 py-2 text-xs font-semibold text-[#0A369D]">Verify</button>
           <span className="hidden sm:block text-xs text-slate-500 max-w-[180px] truncate">{user.email}</span>
           <button onClick={onSignOut} className="text-sm font-medium text-slate-600 hover:text-slate-900">Sign out</button>
         </div>
       </header>
       <div className="flex min-h-[calc(100vh-72px)]">
-        <aside className="hidden lg:flex w-[250px] shrink-0 bg-white border-r border-slate-200 p-4 flex-col">
+        <aside className={`${mobileMenuOpen ? 'flex' : 'hidden'} lg:flex absolute lg:static z-10 w-[250px] min-h-[calc(100vh-72px)] shrink-0 bg-white border-r border-slate-200 p-4 flex-col shadow-lg lg:shadow-none`}>
           <div className="px-3 py-3 mb-2"><p className="text-[11px] uppercase tracking-wider font-bold text-slate-400">Workspace</p><p className="font-semibold mt-1">VisPay Merchant</p></div>
           <nav className="space-y-1">{menu.map(item => <button key={item.label} onClick={() => selectSection(item.label)} className={`w-full flex items-center gap-3 px-3 py-3 rounded-xl text-left text-sm font-medium ${section === item.label ? 'bg-blue-50 text-[#0A369D]' : 'text-slate-600 hover:bg-slate-50'}`}><span className="w-6 text-center text-lg">{item.icon}</span>{item.label}</button>)}</nav>
           <div className="mt-auto rounded-2xl bg-blue-50 p-4"><p className="text-sm font-bold text-[#0A369D]">Unlock live payments</p><p className="text-xs text-slate-600 mt-2">Complete business verification to request live access.</p><button onClick={onStartVerification} className="mt-3 w-full rounded-lg bg-[#0A369D] text-white py-2 text-xs font-semibold">Verify business</button></div>
@@ -495,10 +496,10 @@ function MerchantDashboardEmpty({ user, onStartVerification, onOpenAdmin, onSign
         <main className="flex-1 min-w-0 px-4 sm:px-7 lg:px-9 py-7 max-w-[1500px]">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-7">
             <div><p className="text-sm font-semibold text-[#0A369D]">Merchant dashboard / {section}</p><h1 className="text-2xl sm:text-3xl font-bold tracking-tight mt-2">{section === 'Overview' ? 'Good morning. Welcome to VisPay.' : section}</h1><p className="text-slate-500 mt-2 text-sm">Manage payments, checkout links and your merchant integration from one workspace.</p></div>
-            <button onClick={onStartVerification} className="rounded-xl bg-[#0A369D] px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#082B7D]">Start business verification →</button>
+            <button onClick={onStartVerification} className="hidden">Start business verification</button>
           </div>
           <div className="flex items-center justify-between rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3 mb-6"><div className="flex items-center gap-3"><span className="h-2.5 w-2.5 rounded-full bg-amber-500"/><div><p className="text-sm font-semibold">{mode === 'test' ? 'Test environment' : 'Live environment'}</p><p className="text-xs text-slate-600">{mode === 'test' ? 'Sandbox mode selected. Use test credentials and simulated payment flows.' : 'Live access is pending business verification.'}</p></div></div><span className={`rounded-full px-3 py-1 text-xs font-bold ${mode === 'test' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}`}>{mode.toUpperCase()}</span></div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+          <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4 mb-6">
             {[['Successful payments','₦0.00','No transactions yet'],['Transactions','0','Activity will appear here'],['Payment links','0','Create links after merchant setup'],['Account status','Sandbox','Live access requires verification']].map(([label,value,sub])=><div key={label} className="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm"><p className="text-sm text-slate-500">{label}</p><p className="text-2xl font-bold mt-3">{value}</p><p className="text-xs text-slate-500 mt-2">{sub}</p></div>)}
           </div>
           <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
