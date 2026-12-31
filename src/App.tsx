@@ -476,7 +476,8 @@ function MerchantDashboardEmpty({ user, onStartVerification, onOpenAdmin, onSign
     </main>
   );
 }
-\nexport default function App() {
+
+export default function App() {
   return (
     <ErrorBoundary>
       <VisPayApp />
