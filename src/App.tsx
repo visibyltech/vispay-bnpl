@@ -47,7 +47,7 @@ function VisPayApp() {
   const [merchantSection, setMerchantSection] = useState<MerchantSection>('overview');
   const [adminSection, setAdminSection] = useState<AdminSection>('overview');
   const [apkModalOpen, setApkModalOpen] = useState(false);
-  const [loadingWorkspace, setLoadingWorkspace] = useState(false);
+  const [loadingWorkspace, setLoadingWorkspace] = useState(false);\n  const [showOnboarding, setShowOnboarding] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
   // Shared provider catalog
@@ -435,7 +435,47 @@ function VisPayApp() {
   );
 }
 
-export default function App() {
+
+
+function MerchantDashboardEmpty({ user, onStartVerification, onOpenAdmin, onSignOut }: {
+  user: User;
+  onStartVerification: () => void;
+  onOpenAdmin: () => void;
+  onSignOut: () => void;
+}) {
+  return (
+    <main className="min-h-screen bg-slate-50 text-slate-900">
+      <header className="bg-white border-b border-slate-200 px-5 sm:px-8 h-16 flex items-center justify-between">
+        <VisPayLogo variant="wordmark" />
+        <div className="flex items-center gap-3">
+          <span className="text-xs text-slate-500 truncate max-w-[180px]">{user.email}</span>
+          <button onClick={onSignOut} className="text-sm text-slate-600 hover:text-slate-900">Sign out</button>
+        </div>
+      </header>
+      <section className="max-w-6xl mx-auto px-4 sm:px-8 py-10">
+        <p className="text-sm font-semibold text-[#0A369D]">Merchant dashboard</p>
+        <h1 className="text-3xl font-bold tracking-tight mt-2">Welcome to VisPay</h1>
+        <p className="text-slate-600 mt-2">Your account is active. You can explore your dashboard now and start business verification whenever you’re ready.</p>
+        <div className="grid sm:grid-cols-3 gap-4 mt-8">
+          {[
+            ['Transactions', 'Your payment activity will appear here.'],
+            ['API & Checkout', 'Manage integration keys and checkout links after merchant setup.'],
+            ['Verification', 'Complete business details to unlock live processing.'],
+          ].map(([title, description]) => (
+            <div key={title} className="bg-white border border-slate-200 rounded-2xl p-5">
+              <h2 className="font-semibold">{title}</h2><p className="text-sm text-slate-600 mt-2">{description}</p>
+            </div>
+          ))}
+        </div>
+        <div className="bg-white border border-slate-200 rounded-2xl p-6 mt-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div><h2 className="text-lg font-bold">Business verification</h2><p className="text-sm text-slate-600 mt-1">Submit your business information to activate your merchant workspace.</p></div>
+          <button onClick={onStartVerification} className="rounded-xl bg-[#0A369D] px-5 py-3 text-sm font-semibold text-white hover:bg-[#082B7D]">Start Business Verification</button>
+        </div>
+      </section>
+    </main>
+  );
+}
+\nexport default function App() {
   return (
     <ErrorBoundary>
       <VisPayApp />
