@@ -360,6 +360,15 @@ function VisPayApp() {
           <p className="text-sm text-slate-600">Loading your merchant workspace…</p>
         </div>
       );
+    } else if (!merchant && !showOnboarding) {
+      view = (
+        <MerchantDashboardEmpty
+          user={user}
+          onStartVerification={() => setShowOnboarding(true)}
+          onOpenAdmin={() => navigate('admin')}
+          onSignOut={handleSignOut}
+        />
+      );
     } else if (!merchant) {
       view = (
         <MerchantOnboardingView
@@ -368,8 +377,10 @@ function VisPayApp() {
           onComplete={async () => {
             await refreshAllData();
             setMerchantSection('overview');
+            setShowOnboarding(false);
+            navigate('merchant');
           }}
-          onBack={() => navigate('landing')}
+          onBack={() => setShowOnboarding(false)}
           onToast={pushToast}
         />
       );
