@@ -47,7 +47,8 @@ function VisPayApp() {
   const [merchantSection, setMerchantSection] = useState<MerchantSection>('overview');
   const [adminSection, setAdminSection] = useState<AdminSection>('overview');
   const [apkModalOpen, setApkModalOpen] = useState(false);
-  const [loadingWorkspace, setLoadingWorkspace] = useState(false);\n  const [showOnboarding, setShowOnboarding] = useState(false);
+  const [loadingWorkspace, setLoadingWorkspace] = useState(false);
+  const [showOnboarding, setShowOnboarding] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
   // Shared provider catalog
