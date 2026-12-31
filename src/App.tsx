@@ -455,36 +455,60 @@ function MerchantDashboardEmpty({ user, onStartVerification, onOpenAdmin, onSign
   onOpenAdmin: () => void;
   onSignOut: () => void;
 }) {
+  const [mode, setMode] = useState<'test' | 'live'>('test');
+  const [section, setSection] = useState('Overview');
+  const menu = [
+    { label: 'Overview', icon: '▦' },
+    { label: 'Transactions', icon: '↗' },
+    { label: 'Payment links', icon: '⌁' },
+    { label: 'Hosted checkout', icon: '▣' },
+    { label: 'API keys', icon: '⌘' },
+    { label: 'Webhooks', icon: '⇄' },
+    { label: 'Settlements', icon: '₦' },
+    { label: 'Business verification', icon: '✓' },
+    { label: 'Developers & API docs', icon: '〈〉' },
+    { label: 'Settings', icon: '⚙' },
+  ];
+  const selectSection = (label: string) => {
+    setSection(label);
+    if (label === 'Business verification') onStartVerification();
+  };
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="bg-white border-b border-slate-200 px-5 sm:px-8 h-16 flex items-center justify-between">
-        <VisPayLogo variant="wordmark" />
+    <div className="min-h-screen bg-[#f5f7fb] text-slate-900">
+      <header className="sticky top-0 z-20 h-[72px] bg-white border-b border-slate-200 flex items-center justify-between px-4 sm:px-7">
+        <div className="flex items-center gap-8"><VisPayLogo variant="wordmark" /><span className="hidden md:block text-sm text-slate-500">Merchant workspace</span></div>
         <div className="flex items-center gap-3">
-          <span className="text-xs text-slate-500 truncate max-w-[180px]">{user.email}</span>
-          <button onClick={onSignOut} className="text-sm text-slate-600 hover:text-slate-900">Sign out</button>
+          <div className="flex items-center rounded-xl bg-slate-100 p-1 border border-slate-200" aria-label="Environment">
+            <button onClick={() => setMode('test')} className={`px-4 py-2 rounded-lg text-sm font-semibold ${mode === 'test' ? 'bg-white text-[#0A369D] shadow-sm' : 'text-slate-500'}`}>Test</button>
+            <button onClick={() => setMode('live')} className={`px-4 py-2 rounded-lg text-sm font-semibold ${mode === 'live' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-500'}`}>Live</button>
+          </div>
+          <span className="hidden sm:block text-xs text-slate-500 max-w-[180px] truncate">{user.email}</span>
+          <button onClick={onSignOut} className="text-sm font-medium text-slate-600 hover:text-slate-900">Sign out</button>
         </div>
       </header>
-      <section className="max-w-6xl mx-auto px-4 sm:px-8 py-10">
-        <p className="text-sm font-semibold text-[#0A369D]">Merchant dashboard</p>
-        <h1 className="text-3xl font-bold tracking-tight mt-2">Welcome to VisPay</h1>
-        <p className="text-slate-600 mt-2">Your account is active. You can explore your dashboard now and start business verification whenever you’re ready.</p>
-        <div className="grid sm:grid-cols-3 gap-4 mt-8">
-          {[
-            ['Transactions', 'Your payment activity will appear here.'],
-            ['API & Checkout', 'Manage integration keys and checkout links after merchant setup.'],
-            ['Verification', 'Complete business details to unlock live processing.'],
-          ].map(([title, description]) => (
-            <div key={title} className="bg-white border border-slate-200 rounded-2xl p-5">
-              <h2 className="font-semibold">{title}</h2><p className="text-sm text-slate-600 mt-2">{description}</p>
-            </div>
-          ))}
-        </div>
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 mt-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div><h2 className="text-lg font-bold">Business verification</h2><p className="text-sm text-slate-600 mt-1">Submit your business information to activate your merchant workspace.</p></div>
-          <button onClick={onStartVerification} className="rounded-xl bg-[#0A369D] px-5 py-3 text-sm font-semibold text-white hover:bg-[#082B7D]">Start Business Verification</button>
-        </div>
-      </section>
-    </main>
+      <div className="flex min-h-[calc(100vh-72px)]">
+        <aside className="hidden lg:flex w-[250px] shrink-0 bg-white border-r border-slate-200 p-4 flex-col">
+          <div className="px-3 py-3 mb-2"><p className="text-[11px] uppercase tracking-wider font-bold text-slate-400">Workspace</p><p className="font-semibold mt-1">VisPay Merchant</p></div>
+          <nav className="space-y-1">{menu.map(item => <button key={item.label} onClick={() => selectSection(item.label)} className={`w-full flex items-center gap-3 px-3 py-3 rounded-xl text-left text-sm font-medium ${section === item.label ? 'bg-blue-50 text-[#0A369D]' : 'text-slate-600 hover:bg-slate-50'}`}><span className="w-6 text-center text-lg">{item.icon}</span>{item.label}</button>)}</nav>
+          <div className="mt-auto rounded-2xl bg-blue-50 p-4"><p className="text-sm font-bold text-[#0A369D]">Unlock live payments</p><p className="text-xs text-slate-600 mt-2">Complete business verification to request live access.</p><button onClick={onStartVerification} className="mt-3 w-full rounded-lg bg-[#0A369D] text-white py-2 text-xs font-semibold">Verify business</button></div>
+        </aside>
+        <main className="flex-1 min-w-0 px-4 sm:px-7 lg:px-9 py-7 max-w-[1500px]">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-7">
+            <div><p className="text-sm font-semibold text-[#0A369D]">Merchant dashboard / {section}</p><h1 className="text-2xl sm:text-3xl font-bold tracking-tight mt-2">{section === 'Overview' ? 'Good morning. Welcome to VisPay.' : section}</h1><p className="text-slate-500 mt-2 text-sm">Manage payments, checkout links and your merchant integration from one workspace.</p></div>
+            <button onClick={onStartVerification} className="rounded-xl bg-[#0A369D] px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#082B7D]">Start business verification →</button>
+          </div>
+          <div className="flex items-center justify-between rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3 mb-6"><div className="flex items-center gap-3"><span className="h-2.5 w-2.5 rounded-full bg-amber-500"/><div><p className="text-sm font-semibold">{mode === 'test' ? 'Test environment' : 'Live environment'}</p><p className="text-xs text-slate-600">{mode === 'test' ? 'Sandbox mode selected. Use test credentials and simulated payment flows.' : 'Live access is pending business verification.'}</p></div></div><span className={`rounded-full px-3 py-1 text-xs font-bold ${mode === 'test' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}`}>{mode.toUpperCase()}</span></div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+            {[['Successful payments','₦0.00','No transactions yet'],['Transactions','0','Activity will appear here'],['Payment links','0','Create links after merchant setup'],['Account status','Sandbox','Live access requires verification']].map(([label,value,sub])=><div key={label} className="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm"><p className="text-sm text-slate-500">{label}</p><p className="text-2xl font-bold mt-3">{value}</p><p className="text-xs text-slate-500 mt-2">{sub}</p></div>)}
+          </div>
+          <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
+            <section className="xl:col-span-2 rounded-2xl bg-white border border-slate-200 p-5 sm:p-6"><div className="flex items-center justify-between"><div><h2 className="font-bold text-lg">Get started with VisPay</h2><p className="text-sm text-slate-500 mt-1">Your workspace is ready. Complete these steps to begin.</p></div><span className="text-xs text-slate-400">Setup</span></div><div className="grid sm:grid-cols-2 gap-3 mt-5"><button onClick={onStartVerification} className="text-left border border-slate-200 rounded-xl p-4 hover:border-blue-300"><span className="text-[#0A369D] font-bold">01 · Business verification</span><p className="text-sm font-semibold mt-2">Submit your business profile</p><p className="text-xs text-slate-500 mt-1">Unlock live processing and settlement setup.</p></button><button onClick={() => setSection('API keys')} className="text-left border border-slate-200 rounded-xl p-4 hover:border-blue-300"><span className="text-[#0A369D] font-bold">02 · API integration</span><p className="text-sm font-semibold mt-2">View sandbox API keys</p><p className="text-xs text-slate-500 mt-1">Open API keys and developer resources.</p></button><button onClick={() => setSection('Payment links')} className="text-left border border-slate-200 rounded-xl p-4 hover:border-blue-300"><span className="text-[#0A369D] font-bold">03 · Checkout</span><p className="text-sm font-semibold mt-2">Payment links & hosted checkout</p><p className="text-xs text-slate-500 mt-1">Create customer-facing checkout experiences.</p></button><button onClick={() => setSection('Webhooks')} className="text-left border border-slate-200 rounded-xl p-4 hover:border-blue-300"><span className="text-[#0A369D] font-bold">04 · Webhooks</span><p className="text-sm font-semibold mt-2">Connect your store</p><p className="text-xs text-slate-500 mt-1">Configure payment event notifications.</p></button></div></section>
+            <section className="rounded-2xl bg-white border border-slate-200 p-5 sm:p-6"><h2 className="font-bold text-lg">Integration status</h2><p className="text-sm text-slate-500 mt-1">Environment overview</p><div className="space-y-4 mt-5">{[['Sandbox account','Active'],['Test API credentials','Available after merchant setup'],['Live processing','Verification required'],['Settlement account','Not configured']].map(([a,b])=><div key={a} className="flex justify-between gap-3 border-b border-slate-100 pb-3"><span className="text-sm text-slate-600">{a}</span><span className="text-xs font-semibold text-slate-500 text-right">{b}</span></div>)}</div><button onClick={onStartVerification} className="mt-5 w-full border border-[#0A369D] text-[#0A369D] rounded-xl py-3 text-sm font-semibold">Complete verification</button></section>
+          </div>
+          {section !== 'Overview' && <section className="mt-5 rounded-2xl bg-white border border-slate-200 p-6"><h2 className="font-bold text-lg">{section}</h2><p className="text-sm text-slate-500 mt-2">{section === 'API keys' ? 'Sandbox keys and API integration tools become available once your merchant workspace is provisioned. Business verification is not required for sandbox testing.' : section === 'Payment links' || section === 'Hosted checkout' ? 'Payment link and hosted checkout creation will be available in your merchant workspace.' : 'This workspace section is ready for merchant configuration. Complete business verification to enable the full merchant account.'}</p><button onClick={onStartVerification} className="mt-4 rounded-xl bg-[#0A369D] px-4 py-3 text-sm font-semibold text-white">Continue merchant setup</button></section>}
+        </main>
+      </div>
+    </div>
   );
 }
 
